@@ -1512,7 +1512,7 @@ fn message_loop(from_startup: bool) -> io::Result<()> {
         let window = CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
             CLASS,
-            w!("桌面宫格"),
+            w!("Lattice"),
             WS_POPUP | WS_CLIPCHILDREN,
             0,
             0,
@@ -1534,6 +1534,9 @@ fn message_loop(from_startup: bool) -> io::Result<()> {
         );
         let mut panel = Panel::new(window);
         panel.frame_timer = frame_timer;
+        if startup::migrate_executable().is_err() {
+            panel.notice = Some("无法更新开机启动路径".into());
+        }
         if RegisterHotKey(
             window,
             SHOW_HOTKEY,
@@ -1592,12 +1595,12 @@ fn message_loop(from_startup: bool) -> io::Result<()> {
 
 fn main() {
     if let Err(error) = run() {
-        let text = wide(format!("无法启动桌面宫格：{error}"));
+        let text = wide(format!("无法启动 Lattice：{error}"));
         unsafe {
             MessageBoxW(
                 null_mut(),
                 text.as_ptr(),
-                w!("桌面宫格"),
+                w!("Lattice"),
                 MB_OK | MB_ICONERROR,
             )
         };

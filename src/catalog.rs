@@ -444,7 +444,7 @@ mod tests {
         let list = ShellImageList::extra_large().unwrap();
         let entry = Entry {
             path: std::env::current_exe().unwrap(),
-            name: "DesktopGridPanel".into(),
+            name: "Lattice".into(),
             kind: Kind::File,
             extension: "EXE".into(),
             modified: None,

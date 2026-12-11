@@ -574,7 +574,7 @@ impl Canvas<'_> {
             }
         }
         self.text(
-            "桌面宫格",
+            "Lattice",
             Rect::new(p(68), p(17), w - p(130), p(29)),
             Role::Heading,
             INK,

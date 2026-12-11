@@ -60,17 +60,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "be1e0bca6c3637f992fc1cc7cbc52a78c1ef6db076dbf1059c4323d6a2048376"
 
 [[package]]
-name = "desktop-grid-panel"
-version = "0.2.0"
-dependencies = [
- "resvg",
- "serde",
- "serde_json",
- "windows",
- "windows-sys",
-]
-
-[[package]]
 name = "euclid"
 version = "0.22.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -127,6 +116,17 @@ dependencies = [
  "euclid",
  "polycool",
  "smallvec",
+]
+
+[[package]]
+name = "lattice"
+version = "0.2.0"
+dependencies = [
+ "resvg",
+ "serde",
+ "serde_json",
+ "windows",
+ "windows-sys",
 ]
 
 [[package]]

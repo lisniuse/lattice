@@ -69,11 +69,7 @@ struct SavedPreferences {
 }
 
 fn location() -> Option<PathBuf> {
-    Some(
-        env::home_dir()?
-            .join(".desktop-grid-panel")
-            .join("settings.json"),
-    )
+    Some(env::home_dir()?.join(".lattice").join("settings.json"))
 }
 
 fn legacy_location() -> Option<PathBuf> {
@@ -87,7 +83,14 @@ fn legacy_location() -> Option<PathBuf> {
 impl Preferences {
     pub fn load() -> Self {
         location().map_or_else(Self::default, |path| {
-            Self::load_from(&path, legacy_location().as_deref())
+            let previous =
+                env::home_dir().map(|home| home.join(".desktop-grid-panel").join("settings.json"));
+            Self::load_from(
+                &path,
+                [previous.as_deref(), legacy_location().as_deref()]
+                    .into_iter()
+                    .flatten(),
+            )
         })
     }
 
@@ -97,13 +100,13 @@ impl Preferences {
         self.write_to(&path, MOVEFILE_REPLACE_EXISTING)
     }
 
-    fn load_from(path: &Path, legacy: Option<&Path>) -> Self {
+    fn load_from<'a>(path: &Path, legacy: impl IntoIterator<Item = &'a Path>) -> Self {
         match fs::read(path) {
             Ok(bytes) => Self::parse(&bytes).unwrap_or_default(),
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
                 let Some(prefs) = legacy
-                    .and_then(|old| fs::read(old).ok())
-                    .and_then(|bytes| Self::parse(&bytes))
+                    .into_iter()
+                    .find_map(|old| Self::parse(&fs::read(old).ok()?))
                 else {
                     return Self::default();
                 };
@@ -192,15 +195,24 @@ mod tests {
         let temp = env::temp_dir().join(format!("desktop-grid-settings-{}", std::process::id()));
         fs::create_dir(&temp)?;
         let legacy = temp.join("old.json");
-        let current = temp.join(".desktop-grid-panel").join("settings.json");
+        let previous = temp.join(".desktop-grid-panel").join("settings.json");
+        let current = temp.join(".lattice").join("settings.json");
         let original = Preferences {
             grid: GridSize::new(12, 12),
             ..Default::default()
         };
         original.write_to(&legacy, 0)?;
+        let most_recent = Preferences {
+            show_search: false,
+            ..original
+        };
+        most_recent.write_to(&previous, 0)?;
 
-        assert_eq!(Preferences::load_from(&current, Some(&legacy)), original);
-        assert_eq!(Preferences::parse(&fs::read(&current)?), Some(original));
+        assert_eq!(
+            Preferences::load_from(&current, [previous.as_path(), legacy.as_path()]),
+            most_recent
+        );
+        assert_eq!(Preferences::parse(&fs::read(&current)?), Some(most_recent));
         let updated = Preferences {
             grid: GridSize::new(16, 8),
             tile_border: false,
@@ -213,10 +225,16 @@ mod tests {
             ..original
         };
         updated.write_to(&current, MOVEFILE_REPLACE_EXISTING)?;
-        assert_eq!(Preferences::load_from(&current, Some(&legacy)), updated);
+        assert_eq!(
+            Preferences::load_from(&current, [previous.as_path(), legacy.as_path()]),
+            updated
+        );
+        assert_eq!(Preferences::parse(&fs::read(&previous)?), Some(most_recent));
         assert_eq!(Preferences::parse(&fs::read(&legacy)?), Some(original));
 
         fs::remove_file(legacy)?;
+        fs::remove_file(&previous)?;
+        fs::remove_dir(previous.parent().unwrap())?;
         fs::remove_file(&current)?;
         fs::remove_dir(current.parent().unwrap())?;
         fs::remove_dir(temp)

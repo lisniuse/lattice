@@ -219,7 +219,7 @@ pub fn show(owner: HWND, anchor: Rect, placement: Placement, content: Content) {
         CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
             CLASS,
-            w!("桌面宫格菜单"),
+            w!("Lattice 菜单"),
             WS_POPUP,
             x,
             y,

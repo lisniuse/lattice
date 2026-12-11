@@ -25,6 +25,34 @@ pub fn set_enabled(enabled: bool) -> io::Result<()> {
     }
 }
 
+pub fn migrate_executable() -> io::Result<()> {
+    if !enabled() {
+        return Ok(());
+    }
+    let exe = env::current_exe()?;
+    let previous = command_for(&exe.with_file_name("DesktopGridPanel.exe"))?;
+    let mut stored = [0_u16; 261];
+    let mut bytes = size_of_val(&stored) as u32;
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            RUN_KEY,
+            VALUE,
+            RRF_RT_REG_SZ,
+            null_mut(),
+            stored.as_mut_ptr().cast(),
+            &mut bytes,
+        )
+    };
+    if status == ERROR_SUCCESS
+        && bytes as usize == size_of_val(previous.as_slice())
+        && stored.starts_with(&previous)
+    {
+        write_entry(RUN_KEY, &command_for(&exe)?)?;
+    }
+    Ok(())
+}
+
 fn registered(key: PCWSTR) -> bool {
     let mut bytes = 0;
     let status = unsafe {
@@ -93,7 +121,7 @@ mod tests {
 
     #[test]
     fn startup_command_quotes_paths_with_spaces_and_preserves_unicode() -> io::Result<()> {
-        let executable = r"C:\My Apps\桌面宫格\DesktopGridPanel.exe";
+        let executable = r"C:\My Apps\桌面宫格\Lattice.exe";
         let command = command_for(Path::new(executable))?;
         assert_eq!(command, wide(format!("\"{executable}\" --startup")));
         Ok(())
@@ -125,7 +153,7 @@ mod tests {
             assert!(!registered(key.as_ptr()));
             write_entry(
                 key.as_ptr(),
-                &command_for(Path::new(r"C:\Desk\DesktopGridPanel.exe"))?,
+                &command_for(Path::new(r"C:\Desk\Lattice.exe"))?,
             )?;
             assert!(registered(key.as_ptr()));
             remove_entry(key.as_ptr())?;

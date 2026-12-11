@@ -1,16 +1,16 @@
-# Desktop Grid Panel
+# Lattice
 
-Desktop Grid Panel is a native Windows launcher that brings the files, folders, and shortcuts from your desktop into a searchable grid. It is written in Rust and uses Win32 and the Windows Shell. The app interface is in Simplified Chinese.
+Lattice is a native Windows launcher that brings the files, folders, and shortcuts from your desktop into a searchable grid. It is written in Rust and uses Win32 and the Windows Shell. The app interface is in Simplified Chinese.
 
 ## Build and run
 
 Use Windows with the stable Rust MSVC toolchain and the Visual Studio C++ Build Tools.
 
 ```powershell
-git clone https://github.com/lisniuse/desktop-grid-panel.git
-cd desktop-grid-panel
+git clone https://github.com/lisniuse/lattice.git
+cd lattice
 cargo build --release --locked
-.\target\release\DesktopGridPanel.exe
+.\target\release\Lattice.exe
 ```
 
 The executable runs directly and adds a system tray icon.
@@ -39,7 +39,7 @@ The panel tracks changes in both your personal and public Desktop folders and di
 
 ## Settings and development
 
-Preferences are stored in `~/.desktop-grid-panel/settings.json`. On first run, the app can import legacy preferences from `%LOCALAPPDATA%\DesktopGridPanel\settings.json`.
+Preferences are stored in `~/.lattice/settings.json`. If that file is missing, Lattice imports existing preferences from `~/.desktop-grid-panel/settings.json` or `%LOCALAPPDATA%\DesktopGridPanel\settings.json`.
 
 ```powershell
 cargo fmt --check
@@ -47,8 +47,8 @@ cargo clippy --all-targets --locked -- -D warnings
 cargo test --release --locked
 ```
 
-Report bugs and suggest changes through [GitHub Issues](https://github.com/lisniuse/desktop-grid-panel/issues). See [AGENTS.md](AGENTS.md) for repository guidance.
+Report bugs and suggest changes through [GitHub Issues](https://github.com/lisniuse/lattice/issues). See [AGENTS.md](AGENTS.md) for repository guidance.
 
 ## License
 
-Desktop Grid Panel is distributed under the [MIT License](LICENSE). The font selection and supersampled rendering draw on [Claude Code Panel](https://github.com/lisniuse/claudecode-panel). See [Third-Party Notices](THIRD_PARTY_NOTICES.txt) for attribution.
+Lattice is distributed under the [MIT License](LICENSE). The font selection and supersampled rendering draw on [Claude Code Panel](https://github.com/lisniuse/claudecode-panel). See [Third-Party Notices](THIRD_PARTY_NOTICES.txt) for attribution.

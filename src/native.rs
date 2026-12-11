@@ -290,7 +290,7 @@ pub fn notify_tray(window: HWND, message: u32, operation: u32, icon: HICON) {
         hIcon: icon,
         ..Default::default()
     };
-    for (out, label) in data.szTip.iter_mut().zip(wide("桌面宫格")) {
+    for (out, label) in data.szTip.iter_mut().zip(wide("Lattice")) {
         *out = label;
     }
     unsafe {

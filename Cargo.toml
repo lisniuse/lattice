@@ -1,13 +1,13 @@
 [package]
-name = "desktop-grid-panel"
+name = "lattice"
 version = "0.2.0"
 edition = "2024"
 description = "A native Windows desktop launcher"
 license = "MIT"
-repository = "https://github.com/lisniuse/desktop-grid-panel"
+repository = "https://github.com/lisniuse/lattice"
 
 [[bin]]
-name = "DesktopGridPanel"
+name = "Lattice"
 path = "src/main.rs"
 
 [dependencies]

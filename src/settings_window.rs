@@ -125,7 +125,7 @@ pub fn show(panel: HWND, prefs: Preferences) {
         CreateWindowExW(
             WS_EX_TOOLWINDOW,
             CLASS,
-            w!("桌面宫格设置"),
+            w!("Lattice 设置"),
             WS_POPUP,
             work.left + (work.right - work.left - width) / 2,
             work.top + (work.bottom - work.top - height) / 2,
@@ -142,7 +142,7 @@ pub fn show(panel: HWND, prefs: Preferences) {
             MessageBoxW(
                 panel,
                 w!("无法打开设置窗口"),
-                w!("桌面宫格"),
+                w!("Lattice"),
                 MB_OK | MB_ICONERROR,
             )
         };
@@ -242,7 +242,7 @@ impl Window {
                 surface.render(Some(self.tint), |canvas| {
                     canvas.rounded(Rect::new(0, 0, width, height), None, Some(LINE), 22);
                     canvas.text(
-                        "桌面宫格设置",
+                        "Lattice 设置",
                         Rect::new(p(23), p(20), width - p(88), p(31)),
                         Role::Heading,
                         INK,
