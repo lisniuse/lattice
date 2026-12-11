@@ -217,15 +217,33 @@ impl Surface {
         };
         // GDI paints RGB into the DIB. Retain partial coverage for the DWM backdrop.
         for pixel in self.native.pixels() {
-            let [b, g, r, _] = pixel.to_le_bytes();
-            let alpha = r.max(g).max(b);
-            let base = tint * (255 - u32::from(alpha)) / 255;
-            *pixel = u32::from_le_bytes([
-                b + (34 * base / 255) as u8,
-                g + (29 * base / 255) as u8,
-                r + (37 * base / 255) as u8,
-                alpha + base as u8,
-            ]);
+            *pixel = backdrop_pixel(*pixel, tint);
+        }
+    }
+
+    fn match_search_background(&mut self, area: Rect, tint: u32) {
+        // Match the native edit's GDI fill, including its coverage under Acrylic.
+        let [r, g, b, _] = SEARCH_FILL.to_le_bytes();
+        let edit_fill = u32::from_le_bytes([b, g, r, 0]);
+        let panel_fill = backdrop_pixel(edit_fill, tint);
+        let width = self.native.width;
+        let height = self.native.height as i32;
+        let left = area.x.clamp(0, width as i32) as usize;
+        let right = area.right().clamp(0, width as i32) as usize;
+        let top = area.y.clamp(0, height) as usize;
+        let bottom = area.bottom().clamp(0, height) as usize;
+        for row in self
+            .native
+            .pixels()
+            .chunks_exact_mut(width)
+            .take(bottom)
+            .skip(top)
+        {
+            for pixel in &mut row[left..right] {
+                if *pixel == panel_fill {
+                    *pixel = edit_fill;
+                }
+            }
         }
     }
 
@@ -253,6 +271,18 @@ impl Drop for Surface {
             }
         }
     }
+}
+
+fn backdrop_pixel(pixel: u32, tint: u32) -> u32 {
+    let [b, g, r, _] = pixel.to_le_bytes();
+    let alpha = r.max(g).max(b);
+    let base = tint * (255 - u32::from(alpha)) / 255;
+    u32::from_le_bytes([
+        b + (34 * base / 255) as u8,
+        g + (29 * base / 255) as u8,
+        r + (37 * base / 255) as u8,
+        alpha + base as u8,
+    ])
 }
 
 fn downsample(source: &[u32], target: &mut [u32], width: usize) {
@@ -285,6 +315,9 @@ pub fn paint(panel: &mut Panel) {
         if let Some(surface) = backing.as_mut() {
             if dirty {
                 surface.render(Some(panel.tint), |canvas| canvas.draw(panel));
+                if let Some(area) = panel.search_area() {
+                    surface.match_search_background(area, panel.tint);
+                }
                 panel.surface_dirty.set(false);
             }
             surface.present(target, paint.rcPaint);

@@ -16,10 +16,10 @@ use windows_sys::{
 };
 
 pub const PLACEHOLDER: &str = "搜索桌面项目";
+const CONTROL_ID: i32 = 1;
 
 pub struct SearchBox {
     pub hwnd: HWND,
-    brush: HBRUSH,
     font: HFONT,
     dpi: u32,
 }
@@ -37,7 +37,7 @@ impl SearchBox {
                 1,
                 1,
                 parent,
-                null_mut(),
+                CONTROL_ID as HMENU,
                 GetModuleHandleW(null()),
                 null(),
             );
@@ -53,7 +53,6 @@ impl SearchBox {
             SendMessageW(hwnd, EM_SETCUEBANNER, 1, hint.as_ptr() as LPARAM);
             Some(Self {
                 hwnd,
-                brush: CreateSolidBrush(paint::SEARCH_FILL),
                 font: null_mut(),
                 dpi: 0,
             })
@@ -110,13 +109,18 @@ impl SearchBox {
             SendMessageW(self.hwnd, EM_SETSEL, 0, -1);
         }
     }
+}
 
-    pub fn colors(&self, dc: HDC) -> LRESULT {
-        unsafe {
-            SetTextColor(dc, paint::INK);
-            SetBkColor(dc, paint::SEARCH_FILL);
+pub fn colors(parent: HWND, edit: HWND, dc: HDC) -> Option<LRESULT> {
+    // The edit can repaint synchronously while the panel is changing focus.
+    unsafe {
+        if edit.is_null() || GetDlgItem(parent, CONTROL_ID) != edit {
+            return None;
         }
-        self.brush as LRESULT
+        SetTextColor(dc, paint::INK);
+        SetBkColor(dc, paint::SEARCH_FILL);
+        SetDCBrushColor(dc, paint::SEARCH_FILL);
+        Some(GetStockObject(DC_BRUSH) as LRESULT)
     }
 }
 
@@ -124,7 +128,6 @@ impl Drop for SearchBox {
     fn drop(&mut self) {
         unsafe {
             DeleteObject(self.font);
-            DeleteObject(self.brush);
         }
     }
 }

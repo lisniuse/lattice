@@ -1340,15 +1340,10 @@ unsafe extern "system" fn window_proc(window: HWND, message: u32, w: WPARAM, l: 
     if message == WM_ERASEBKGND {
         return 1;
     }
-    if message == WM_CTLCOLOREDIT {
-        let color = PANEL.with(|state| {
-            let state = state.try_borrow().ok()?;
-            let search = state.as_ref()?.search.as_ref()?;
-            (l == search.hwnd as LPARAM).then(|| search.colors(w as HDC))
-        });
-        if let Some(color) = color {
-            return color;
-        }
+    if message == WM_CTLCOLOREDIT
+        && let Some(brush) = search::colors(window, l as HWND, w as HDC)
+    {
+        return brush;
     }
     if message == WM_CLOSE {
         menu::dismiss();
@@ -1671,6 +1666,40 @@ mod tests {
         };
         assert!(!hwnd.is_null());
         hwnd
+    }
+
+    #[test]
+    fn search_focus_repaint_keeps_the_dark_background() {
+        let hwnd = test_window();
+        let edit = search::SearchBox::new(hwnd).unwrap();
+        unsafe {
+            let display = GetDC(hwnd);
+            let dc = CreateCompatibleDC(display);
+            let bitmap = CreateCompatibleBitmap(display, 1, 1);
+            ReleaseDC(hwnd, display);
+            let old = SelectObject(dc, bitmap);
+            let brush = PANEL.with(|state| {
+                let _borrow = state.borrow_mut();
+                window_proc(hwnd, WM_CTLCOLOREDIT, dc as WPARAM, edit.hwnd as LPARAM)
+            });
+            assert_eq!(brush, GetStockObject(DC_BRUSH) as LRESULT);
+            assert_eq!(GetTextColor(dc), paint::INK);
+            assert_eq!(GetBkColor(dc), paint::SEARCH_FILL);
+            FillRect(
+                dc,
+                &RECT {
+                    left: 0,
+                    top: 0,
+                    right: 1,
+                    bottom: 1,
+                },
+                brush as HBRUSH,
+            );
+            assert_eq!(GetPixel(dc, 0, 0), paint::SEARCH_FILL);
+            DeleteObject(SelectObject(dc, old));
+            DeleteDC(dc);
+            DestroyWindow(hwnd);
+        }
     }
 
     #[test]
